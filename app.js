@@ -150,6 +150,9 @@ const cart = JSON.parse(localStorage.getItem('samblitz_cart') || '[]');
 const price = 20000;
 const money = n => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
 const qualityPrices = {'Bharara Niche Femme':130000,'Moschino Toy 2':90000,'Moschino Toy 2 Bubble Gum':90000,'Lattafa Eclaire':120000};
+const qualitySizes = {'Lattafa Eclaire':'125 ml'};
+const sizeFor = (variant,name) => variant.label === 'Calidad 1.1' ? (qualitySizes[name] || variant.size) : variant.size;
+const sizesFor = (variant,name) => variant.label === 'Calidad 1.1' ? [sizeFor(variant,name)] : (variant.sizes || [variant.size]);
 const priceFor = (variant,size,name) => variant === 'Calidad 1.1' ? (qualityPrices[name] ?? null) : ({'30 ml':20000,'50 ml':30000,'100 ml':50000}[size] || 20000);
 const priceLabel = (variant,size,name) => { const value=priceFor(variant,size,name); return value===null?'Precio por confirmar':money(value); };
 let filter='replica';
@@ -195,6 +198,8 @@ function renderProducts() {
     const v = getCardVariant(name);
     const available = isVariantAvailable(name, v);
     const fallbackImg = getFallbackImage(name);
+    const defaultSize = sizeFor(v, name);
+    const displaySizes = sizesFor(v, name);
     return `
     <article class="card" data-name="${name}">
       <button class="visual ${available?'':'sold-out'}" data-name="${name}" data-variant="${v.label}" aria-label="Ver fragancia ${name}">
@@ -205,10 +210,10 @@ function renderProducts() {
       <h3 class="product-title" data-name="${name}">${name}</h3>
       <div class="desc" data-name="${name}">
         <strong>${v.label}</strong>
-        <span>Presentaciones: ${v.sizes?.join(' · ')||v.size}</span>
+        <span>Presentaciones: ${displaySizes.join(' · ')}</span>
       </div>
-      <small>${priceLabel(v.label,v.size,name)}</small>
-      <button class="gold add" data-name="${name}" data-variant="${v.label}" data-size="${v.size}" ${available?'':'disabled'}>${available?'Añadir al carrito':'Agotada'}</button>
+      <small>${priceLabel(v.label,defaultSize,name)}</small>
+      <button class="gold add" data-name="${name}" data-variant="${v.label}" data-size="${defaultSize}" ${available?'':'disabled'}>${available?'Añadir al carrito':'Agotada'}</button>
     </article>
   `;
   }).join('');
@@ -312,6 +317,9 @@ function showDetail(name,selected){
   const available=isVariantAvailable(name,v);
   const requiresSize=available&&v.label==='Loción de inspiración';
   const fallbackImg=getFallbackImage(name);
+  const defaultSize=sizeFor(v,name);
+  const displaySizes=sizesFor(v,name);
+  const mainImageSrc=(available||v.label==='Loción de inspiración')?getVariantImage(name,v.label):fallbackImg;
   const detail=document.querySelector('#detail');
   const hero=document.querySelector('.hero');
   const collection=document.querySelector('.collection');
@@ -336,7 +344,7 @@ function showDetail(name,selected){
           ${detailGalleryItems(name,v.label,v).length>1?detailGalleryItems(name,v.label,v).map(item=>`<button type="button" class="gallery-thumb" data-gallery-src="${item.src}" aria-label="Ver ${item.label}"><img src="${item.src}" alt="${name} ${item.label}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'"><span>${item.label}</span></button>`).join(''):''}
         </div>
         <div class="detail-image">
-          <img id="detailMainImage" src="${getVariantImage(name,v.label)}" alt="${name}" loading="lazy" decoding="async" width="896" height="1200" onerror="if(this.src.endsWith('.webp')){this.onerror=null;this.src='${getVariantPngImage(name,v.label)}'}else{this.onerror=null;this.src='${fallbackImg}'}">
+          <img id="detailMainImage" src="${mainImageSrc}" alt="${name}" loading="lazy" decoding="async" width="896" height="1200" onerror="if(this.src.endsWith('.webp')){this.onerror=null;this.src='${getVariantPngImage(name,v.label)}'}else{this.onerror=null;this.src='${fallbackImg}'}">
         </div>
       </div>
       <div class="detail-copy">
@@ -351,15 +359,15 @@ function showDetail(name,selected){
         </div>
         <div class="variant-picker">
           <p>Elige tu versión</p>
-          ${variants.map(x=>`<button type="button" class="variant ${x.label===selected?'selected':''} ${isVariantAvailable(name,x)?'':'unavailable'}" data-variant="${x.label}">${x.label}<small>${x.sizes?.join(' · ')||x.size}${isVariantAvailable(name,x)?'':' · Agotado'}</small></button>`).join('')}
+          ${variants.map(x=>`<button type="button" class="variant ${x.label===selected?'selected':''} ${isVariantAvailable(name,x)?'':'unavailable'}" data-variant="${x.label}">${x.label}<small>${sizesFor(x,name).join(' · ')}${isVariantAvailable(name,x)?'':' · Agotado'}</small></button>`).join('')}
         </div>
         <div class="size-picker">
           <p>Medida</p>
-          ${(v.sizes||[v.size]).map(s=>`<button type="button" class="size-option ${available&&!requiresSize&&s===v.size?'selected':''}" data-size="${s}">${s}${available?'':' · Agotado'}</button>`).join('')}
+          ${displaySizes.map(s=>`<button type="button" class="size-option ${available&&!requiresSize&&s===defaultSize?'selected':''}" data-size="${s}">${s}${available?'':' · Agotado'}</button>`).join('')}
         </div>
         <label class="quantity">Cantidad <input id="detailQty" type="number" min="1" value="1"></label>
-        <strong class="detail-price">${!available?'Agotado':(requiresSize?'Selecciona una medida':priceLabel(v.label,v.size,name))}</strong>
-        <button class="gold full" id="detailAdd" ${!available||requiresSize?'disabled':''}>${!available?'Agotado':(requiresSize?'Selecciona una medida':`Añadir al carrito · ${priceLabel(v.label,v.size,name)}`)}</button>
+        <strong class="detail-price">${!available?'Agotado':(requiresSize?'Selecciona una medida':priceLabel(v.label,defaultSize,name))}</strong>
+        <button class="gold full" id="detailAdd" ${!available||requiresSize?'disabled':''}>${!available?'Agotado':(requiresSize?'Selecciona una medida':`Añadir al carrito · ${priceLabel(v.label,defaultSize,name)}`)}</button>
       </div>
     </div>
   `;
