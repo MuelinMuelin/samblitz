@@ -60,7 +60,9 @@ const names = [
   'Lolita Lempicka Eau de Parfum',
   'Bharara Niche Femme',
   'Lattafa Yara Tous',
-  'Moschino Toy 2'
+  'Moschino Toy 2',
+  'Moschino Toy 2 Bubble Gum',
+  'Lattafa Eclaire'
 ];
 
 // Mapa de imágenes personalizadas con la botella original + decant/envase 30ml de Samblitz en WebP ultraligero
@@ -90,7 +92,9 @@ const customImages = {
   'Lacoste L.12.12 Noir': './assets/products/lacoste_noir.webp',
   'Lolita Lempicka Eau de Parfum': './assets/products/lolita_lempicka.webp',
   'Bharara Niche Femme': './assets/products/bharara_niche_femme.webp',
-  'Lattafa Yara Tous': './assets/products/yara_tous.webp'
+  'Lattafa Yara Tous': './assets/products/yara_tous.webp',
+  'Moschino Toy 2 Bubble Gum': './assets/products/Moschino Toy 2 Bubble Gum_Calidad 1.1.webp',
+  'Lattafa Eclaire': './assets/products/Lattafa Eclaire_Calidad 1.1.webp'
 };
 
 const defaultReplicaImage = './assets/products/frascos_Lociones de inspiración.png';
@@ -99,12 +103,18 @@ const assetNameAliases = {'Viktor & Rolf Flowerbomb (La Bomba)':'Viktor & Rolf F
 const variantFileLabel = label => label === 'Loción de inspiración' ? '_Lociones de inspiración' : `_${label}`;
 const getVariantImage = (name,label) => `./assets/products/${assetNameAliases[name]||name}${variantFileLabel(label)}.webp`;
 const getVariantPngImage = (name,label) => `./assets/products/${assetNameAliases[name]||name}${variantFileLabel(label)}.png`;
-const setImageWithFallback = (img,name,label) => { const variantSrc=getVariantImage(name,label),pngSrc=getVariantPngImage(name,label); img.onerror=()=>{if(img.src.endsWith('.webp')){img.onerror=()=>{img.src=defaultReplicaImage};img.src=pngSrc}else{img.src=defaultReplicaImage}}; img.src=variantSrc; };
+const qualityOnlyProducts = new Set(['Moschino Toy 2 Bubble Gum','Lattafa Eclaire']);
+const availableQualityProducts = new Set(['Moschino Toy 2','Moschino Toy 2 Bubble Gum','Lattafa Eclaire']);
+const getFallbackImage = name => qualityOnlyProducts.has(name) ? getVariantImage(name,'Calidad 1.1') : getVariantImage(name,'Loción de inspiración');
+const setImageWithFallback = (img,name,label) => { const variantSrc=getVariantImage(name,label),pngSrc=getVariantPngImage(name,label),fallbackSrc=getFallbackImage(name); img.onerror=()=>{if(img.src.endsWith('.webp')){img.onerror=()=>{img.onerror=null;img.src=fallbackSrc};img.src=pngSrc}else{img.onerror=null;img.src=fallbackSrc}}; img.src=variantSrc; };
 const detailGalleryItems = (name,label,v) => [{label:v.label,src:getVariantImage(name,label)}];
 
 const products = names.map(name => [name, 'Eau de parfum', getProductImage(name)]);
-const availableQualityProducts = new Set(['Moschino Toy 2','Bharara Niche Femme']);
-const isVariantAvailable = (name,variant) => variant.label === 'Calidad 1.1' ? availableQualityProducts.has(name) : variant.available;
+const isVariantAvailable = (name,variant) => {
+  if (variant.label === 'Calidad 1.1') return availableQualityProducts.has(name);
+  if (variant.label === 'Loción de inspiración') return !qualityOnlyProducts.has(name) && variant.available;
+  return variant.available;
+};
 const fragranceInfo = {
   'Lacoste L.12.12 Blanc': {description:'Acordes cítricos y especiados que se vuelven limpios, amaderados y ligeramente dulces; una estela fresca y pulida.',gender:'Hombre',category:'Amaderada especiada',climate:'Cálido y templado',occasion:'Diario, oficina y casual'},
   'Le Labo Santal 33': {description:'Sándalo seco, cedro, cuero suave y un matiz ahumado que construyen una firma elegante, cálida y envolvente.',gender:'Unisex',category:'Amaderada ambarada',climate:'Templado y frío',occasion:'Citas, noches y eventos elegantes'},
@@ -131,13 +141,16 @@ const fragranceInfo = {
   'Lolita Lempicka Eau de Parfum': {description:'Anís, violeta y regaliz con cereza, vainilla, almizcle y maderas; dulce, misteriosa y distintiva.',gender:'Mujer',category:'Floral gourmand',climate:'Frío y templado',occasion:'Citas, noche y eventos'},
   'Bharara Niche Femme': {description:'Frutas jugosas y flores blancas sobre vainilla, ámbar y maderas; femenina, dulce y de estela marcada.',gender:'Mujer',category:'Floral frutal ambarada',climate:'Templado y frío',occasion:'Citas, celebraciones y noche'},
   'Lattafa Yara Tous (AAA)': {description:'Mango, coco y maracuyá con jazmín, vainilla y almizcle; tropical, cremosa y alegre.',gender:'Mujer',category:'Floral tropical',climate:'Cálido y tropical',occasion:'Playa, vacaciones y casual'},
-  'Moschino Toy 2': {description:'Mandarina, manzana y magnolia sobre peonía, jazmín, sándalo y almizcle; limpia, floral y juguetona.',gender:'Mujer',category:'Floral almizclada',climate:'Cálido y templado',occasion:'Diario, oficina y casual'}
+  'Moschino Toy 2': {description:'Mandarina, manzana y magnolia sobre peonía, jazmín, sándalo y almizcle; limpia, floral y juguetona.',gender:'Mujer',category:'Floral almizclada',climate:'Cálido y templado',occasion:'Diario, oficina y casual'},
+  'Moschino Toy 2 Bubble Gum': {description:'Cítricos confitados, chicle dulce y rosa búlgara con durazno, canela, almizcle sedoso y cedro; alegre, golosa y vibrante.',gender:'Mujer',category:'Floral frutal gourmand',climate:'Cálido y templado',occasion:'Diario, salidas y casual'},
+  'Lattafa Eclaire': {description:'Caramelo fundido, leche y azúcar sobre miel y flores blancas con un fondo cremoso de vainilla, praliné y almizcle; adictiva y envolvente.',gender:'Mujer',category:'Oriental gourmand',climate:'Templado y frío',occasion:'Citas, noches y ocasiones especiales'}
 };
 const getFragranceInfo = name => fragranceInfo[name] || {description:'Una composición equilibrada de salida luminosa, corazón aromático y fondo amaderado de larga duración.',gender:'Unisex',category:'Eau de parfum',climate:'Templado',occasion:'Diario, casual y citas'};
 const cart = JSON.parse(localStorage.getItem('samblitz_cart') || '[]');
 const price = 20000;
 const money = n => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
-const priceFor = (variant,size,name) => variant === 'Calidad 1.1' ? ({'Bharara Niche Femme':130000,'Moschino Toy 2':90000}[name] ?? null) : ({'30 ml':20000,'50 ml':30000,'100 ml':50000}[size] || 20000);
+const qualityPrices = {'Bharara Niche Femme':130000,'Moschino Toy 2':90000,'Moschino Toy 2 Bubble Gum':90000,'Lattafa Eclaire':120000};
+const priceFor = (variant,size,name) => variant === 'Calidad 1.1' ? (qualityPrices[name] ?? null) : ({'30 ml':20000,'50 ml':30000,'100 ml':50000}[size] || 20000);
 const priceLabel = (variant,size,name) => { const value=priceFor(variant,size,name); return value===null?'Precio por confirmar':money(value); };
 let filter='replica';
 const carouselStates=[{variant:variants[0],size:'30 ml'},{variant:variants[0],size:'50 ml'},{variant:variants[0],size:'100 ml'},{variant:variants[1],size:'100 ml'}];
@@ -161,16 +174,33 @@ function add(name, variant, size) {
 }
 
 function renderProducts() {
-  const selectedIndex={replica:0,calidad:1,all:0}[filter] ?? 0;
-  const v = variants[selectedIndex];
+  const getCardVariant = name => {
+    if (filter === 'calidad') return variants[1];
+    if (filter === 'replica') return variants[0];
+    return qualityOnlyProducts.has(name) ? variants[1] : variants[0];
+  };
   const genderFilter=document.querySelector('#genderFilter')?.value||'all';
-  const visibleProducts=products.filter(([name])=>genderFilter==='all'||getFragranceInfo(name).gender===genderFilter).sort(([nameA],[nameB])=>Number(isVariantAvailable(nameB,v))-Number(isVariantAvailable(nameA,v)));
-  document.querySelector('#products').innerHTML = visibleProducts.map(([name, type, imgUrl]) => `
+  const visibleProducts=products.filter(([name])=>{
+    if (genderFilter !== 'all' && getFragranceInfo(name).gender !== genderFilter) return false;
+    if (filter === 'calidad') return isVariantAvailable(name, variants[1]);
+    if (filter === 'replica') return isVariantAvailable(name, variants[0]);
+    return true;
+  }).sort(([nameA],[nameB])=>Number(isVariantAvailable(nameB,getCardVariant(nameB)))-Number(isVariantAvailable(nameA,getCardVariant(nameA))));
+  const grid = document.querySelector('#products');
+  if (!visibleProducts.length) {
+    grid.innerHTML = '<p class="empty-state" style="grid-column:1/-1;text-align:center;color:var(--muted,#b8b8c2);padding:48px 16px;">No hay fragancias disponibles para este filtro en este momento.</p>';
+    return;
+  }
+  grid.innerHTML = visibleProducts.map(([name]) => {
+    const v = getCardVariant(name);
+    const available = isVariantAvailable(name, v);
+    const fallbackImg = getFallbackImage(name);
+    return `
     <article class="card" data-name="${name}">
-      <button class="visual ${isVariantAvailable(name,v)?'':'sold-out'}" data-name="${name}" data-variant="${v.label}" aria-label="Ver fragancia ${name}">
-        <img src="${getVariantImage(name,v.label)}" alt="${name}" loading="lazy" decoding="async" width="896" height="1200" onerror="if(this.src.endsWith('.webp')){this.onerror=null;this.src='${getVariantPngImage(name,v.label)}'}else{this.onerror=null;this.src='${defaultReplicaImage}'}">
+      <button class="visual ${available?'':'sold-out'}" data-name="${name}" data-variant="${v.label}" aria-label="Ver fragancia ${name}">
+        <img src="${getVariantImage(name,v.label)}" alt="${name}" loading="lazy" decoding="async" width="896" height="1200" onerror="if(this.src.endsWith('.webp')){this.onerror=null;this.src='${getVariantPngImage(name,v.label)}'}else{this.onerror=null;this.src='${fallbackImg}'}">
         <span class="progress"></span>
-        <span class="availability" style="${isVariantAvailable(name,v)?'display:none':''}">${isVariantAvailable(name,v)?'':'Agotada'}</span>
+        <span class="availability" style="${available?'display:none':''}">${available?'':'Agotada'}</span>
       </button>
       <h3 class="product-title" data-name="${name}">${name}</h3>
       <div class="desc" data-name="${name}">
@@ -178,9 +208,10 @@ function renderProducts() {
         <span>Presentaciones: ${v.sizes?.join(' · ')||v.size}</span>
       </div>
       <small>${priceLabel(v.label,v.size,name)}</small>
-      <button class="gold add" data-name="${name}" data-variant="${v.label}" data-size="${v.size}" ${isVariantAvailable(name,v)?'':'disabled'}>${isVariantAvailable(name,v)?'Añadir al carrito':'Agotada'}</button>
+      <button class="gold add" data-name="${name}" data-variant="${v.label}" data-size="${v.size}" ${available?'':'disabled'}>${available?'Añadir al carrito':'Agotada'}</button>
     </article>
-  `).join('');
+  `;
+  }).join('');
 
   document.querySelectorAll('.card').forEach(card => {
     // Al dar clic en cualquier parte de la tarjeta (excepto añadir al carrito) lleva al detalle
@@ -196,14 +227,17 @@ function renderProducts() {
   document.querySelectorAll('.add').forEach(b => b.onclick = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    add(b.dataset.name, b.dataset.variant || v.label, b.dataset.size || v.size);
+    const cardVariant = getCardVariant(b.dataset.name);
+    add(b.dataset.name, b.dataset.variant || cardVariant.label, b.dataset.size || cardVariant.size);
   });
 
   if(filter==='all') document.querySelectorAll('.visual').forEach(el=>{
+    const card=el.closest('.card'),name=card.dataset.name,img=el.querySelector('img'),bar=el.querySelector('.progress'),status=el.querySelector('.availability'),strong=card.querySelector('.desc strong'),measure=card.querySelector('.desc span'),priceEl=card.querySelector('small'),button=card.querySelector('.add');
+    const availableStates=carouselStates.filter(s=>isVariantAvailable(name,s.variant));
+    if(availableStates.length<=1) return;
     let i=0,timer;
-    const card=el.closest('.card'),img=el.querySelector('img'),bar=el.querySelector('.progress'),status=el.querySelector('.availability'),strong=card.querySelector('.desc strong'),measure=card.querySelector('.desc span'),button=card.querySelector('.add');
-    const update=()=>{const state=carouselStates[i%carouselStates.length],x=state.variant,available=isVariantAvailable(name,x);el.dataset.variant=x.label;setImageWithFallback(img,name,x.label);strong.textContent=x.label;measure.textContent=`Presentaciones: ${x.sizes?.join(' · ')||x.size}`;el.classList.toggle('sold-out',!available);status.textContent=available?'':'Agotada';status.style.display=available?'none':'';button.disabled=!available;button.textContent=available?'Añadir al carrito':'Agotada';button.dataset.variant=x.label;button.dataset.size=state.size;bar.style.transition='none';bar.style.width='0%';void bar.offsetWidth;bar.style.transition='width 2.4s linear';bar.style.width='100%'};
-    el.onmouseenter=()=>{i=0;update();timer=setInterval(()=>{i=(i+1)%carouselStates.length;update()},2400)};
+    const update=()=>{const state=availableStates[i%availableStates.length],x=state.variant,available=isVariantAvailable(name,x);el.dataset.variant=x.label;setImageWithFallback(img,name,x.label);strong.textContent=x.label;measure.textContent=`Presentaciones: ${x.sizes?.join(' · ')||x.size}`;if(priceEl)priceEl.textContent=priceLabel(x.label,state.size,name);el.classList.toggle('sold-out',!available);status.textContent=available?'':'Agotada';status.style.display=available?'none':'';button.disabled=!available;button.textContent=available?'Añadir al carrito':'Agotada';button.dataset.variant=x.label;button.dataset.size=state.size;bar.style.transition='none';bar.style.width='0%';void bar.offsetWidth;bar.style.transition='width 2.4s linear';bar.style.width='100%'};
+    el.onmouseenter=()=>{i=0;update();timer=setInterval(()=>{i=(i+1)%availableStates.length;update()},2400)};
     el.onmouseleave=()=>{clearInterval(timer);i=0;update()};
   });
 }
@@ -275,7 +309,9 @@ document.querySelector('.brand')?.addEventListener('click', e => {
 function showDetail(name,selected){
   const v=variants.find(x=>x.label===selected)||variants[0];
   const info=getFragranceInfo(name);
-  const requiresSize=v.label==='Loción de inspiración';
+  const available=isVariantAvailable(name,v);
+  const requiresSize=available&&v.label==='Loción de inspiración';
+  const fallbackImg=getFallbackImage(name);
   const detail=document.querySelector('#detail');
   const hero=document.querySelector('.hero');
   const collection=document.querySelector('.collection');
@@ -297,10 +333,10 @@ function showDetail(name,selected){
     <div class="detail-grid">
       <div class="detail-media ${detailGalleryItems(name,v.label,v).length>1?'with-gallery':'single'}">
         <div class="detail-gallery" role="list" aria-label="Imágenes y presentaciones de ${name}">
-          ${detailGalleryItems(name,v.label,v).length>1?detailGalleryItems(name,v.label,v).map(item=>`<button type="button" class="gallery-thumb" data-gallery-src="${item.src}" aria-label="Ver ${item.label}"><img src="${item.src}" alt="${name} ${item.label}" loading="lazy" onerror="this.onerror=null;this.src='${defaultReplicaImage}'"><span>${item.label}</span></button>`).join(''):''}
+          ${detailGalleryItems(name,v.label,v).length>1?detailGalleryItems(name,v.label,v).map(item=>`<button type="button" class="gallery-thumb" data-gallery-src="${item.src}" aria-label="Ver ${item.label}"><img src="${item.src}" alt="${name} ${item.label}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'"><span>${item.label}</span></button>`).join(''):''}
         </div>
         <div class="detail-image">
-          <img id="detailMainImage" src="${getVariantImage(name,v.label)}" alt="${name}" loading="lazy" decoding="async" width="896" height="1200" onerror="if(this.src.endsWith('.webp')){this.onerror=null;this.src='${getVariantPngImage(name,v.label)}'}else{this.onerror=null;this.src='${defaultReplicaImage}'}">
+          <img id="detailMainImage" src="${getVariantImage(name,v.label)}" alt="${name}" loading="lazy" decoding="async" width="896" height="1200" onerror="if(this.src.endsWith('.webp')){this.onerror=null;this.src='${getVariantPngImage(name,v.label)}'}else{this.onerror=null;this.src='${fallbackImg}'}">
         </div>
       </div>
       <div class="detail-copy">
@@ -319,11 +355,11 @@ function showDetail(name,selected){
         </div>
         <div class="size-picker">
           <p>Medida</p>
-          ${(v.sizes||[v.size]).map(s=>`<button type="button" class="size-option ${!requiresSize&&s===v.size?'selected':''}" data-size="${s}">${s}${isVariantAvailable(name,v)?'':' · Agotado'}</button>`).join('')}
+          ${(v.sizes||[v.size]).map(s=>`<button type="button" class="size-option ${available&&!requiresSize&&s===v.size?'selected':''}" data-size="${s}">${s}${available?'':' · Agotado'}</button>`).join('')}
         </div>
         <label class="quantity">Cantidad <input id="detailQty" type="number" min="1" value="1"></label>
-        <strong class="detail-price">${requiresSize?'Selecciona una medida':priceLabel(v.label,v.size,name)}</strong>
-        <button class="gold full" id="detailAdd" ${requiresSize?'disabled':''}>${requiresSize?'Selecciona una medida':`Añadir al carrito · ${priceLabel(v.label,v.size,name)}`}</button>
+        <strong class="detail-price">${!available?'Agotado':(requiresSize?'Selecciona una medida':priceLabel(v.label,v.size,name))}</strong>
+        <button class="gold full" id="detailAdd" ${!available||requiresSize?'disabled':''}>${!available?'Agotado':(requiresSize?'Selecciona una medida':`Añadir al carrito · ${priceLabel(v.label,v.size,name)}`)}</button>
       </div>
     </div>
   `;
@@ -338,11 +374,12 @@ function showDetail(name,selected){
       showDetail(name,btn.dataset.variant);
     });
   });
-  detail.querySelectorAll('.gallery-thumb').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();detail.querySelectorAll('.gallery-thumb').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');const main=detail.querySelector('#detailMainImage');if(main){main.onerror=()=>{main.onerror=null;main.src=defaultReplicaImage};main.src=btn.dataset.gallerySrc}}));
+  detail.querySelectorAll('.gallery-thumb').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();detail.querySelectorAll('.gallery-thumb').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');const main=detail.querySelector('#detailMainImage');if(main){main.onerror=()=>{main.onerror=null;main.src=fallbackImg};main.src=btn.dataset.gallerySrc}}));
   detail.querySelectorAll('.size-option').forEach(btn => {
     btn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
+      if (!available) return;
       detail.querySelectorAll('.size-option').forEach(option=>option.classList.remove('selected'));
       btn.classList.add('selected');
       const selectedSize=btn.dataset.size;
